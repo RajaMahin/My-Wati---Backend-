@@ -1,0 +1,6 @@
+bin/
+obj/
+.vs/
+*.user
+# Data Protection keys used to encrypt stored tokens - never commit
+**/keys/

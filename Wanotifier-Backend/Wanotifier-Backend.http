@@ -1,0 +1,67 @@
+@host = http://localhost:5207
+@tenantId = 00000000-0000-0000-0000-000000000000
+@accountId = 00000000-0000-0000-0000-000000000000
+@templateId = 00000000-0000-0000-0000-000000000000
+
+### 1. Connect your own test WhatsApp account (Development only)
+POST {{host}}/api/onboarding/dev/connect-test-account
+Content-Type: application/json
+
+{ "tenantName": "My Test Business" }
+
+### 2. See tenants, accounts and phone numbers (copy tenantId / accountId from here)
+GET {{host}}/api/tenants
+
+### 3. Pull existing templates (e.g. hello_world) from Meta
+POST {{host}}/api/tenants/{{tenantId}}/templates/sync?whatsAppAccountId={{accountId}}
+
+### 4. List templates
+GET {{host}}/api/tenants/{{tenantId}}/templates
+
+### 5. Validate a template without submitting
+# Note: .http files treat double-curly placeholders as variables, so templates WITH
+# variables ({{1}}, {{2}}) are easier to test from Swagger (/swagger). See SETUP.md for a sample.
+POST {{host}}/api/tenants/{{tenantId}}/templates/validate
+Content-Type: application/json
+
+{
+  "whatsAppAccountId": "{{accountId}}",
+  "name": "welcome_message_1",
+  "language": "en_US",
+  "category": "MARKETING",
+  "header": { "format": "TEXT", "text": "Welcome to our store" },
+  "body": { "text": "Thanks for joining us! Reply to this message any time to talk to our team.", "examples": [] },
+  "footer": { "text": "Reply STOP to opt out" },
+  "buttons": [
+    { "type": "URL", "text": "Visit shop", "url": "https://example.com" },
+    { "type": "QUICK_REPLY", "text": "Talk to us" }
+  ]
+}
+
+### 6. Create (submit to Meta for review)
+POST {{host}}/api/tenants/{{tenantId}}/templates
+Content-Type: application/json
+
+{
+  "whatsAppAccountId": "{{accountId}}",
+  "name": "welcome_message_1",
+  "language": "en_US",
+  "category": "MARKETING",
+  "body": { "text": "Thanks for joining us! Reply to this message any time to talk to our team.", "examples": [] },
+  "buttons": [ { "type": "QUICK_REPLY", "text": "Talk to us" } ]
+}
+
+### 7. Send an approved template to your own WhatsApp (number in international format)
+POST {{host}}/api/tenants/{{tenantId}}/templates/{{templateId}}/send-test
+Content-Type: application/json
+
+{ "to": "923001234567", "bodyParameters": [] }
+
+### 8. Delete a template
+DELETE {{host}}/api/tenants/{{tenantId}}/templates/{{templateId}}
+
+### 9. Embedded Signup config for the frontend
+GET {{host}}/api/onboarding/embedded-signup/config
+
+### 10. Webhook verification (what Meta calls)
+GET {{host}}/webhooks?hub.mode=subscribe&hub.verify_token=hello_my_wati_Mahin&hub.challenge=12345
