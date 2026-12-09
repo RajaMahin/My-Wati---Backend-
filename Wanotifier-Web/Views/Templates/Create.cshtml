@@ -1,0 +1,279 @@
+@model TemplateFormViewModel
+@{
+    ViewData["Title"] = "New template";
+    var tenant = Model.Tenant!;
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a asp-controller="Tenants" asp-action="Index">Tenants</a></li>
+        <li class="breadcrumb-item"><a asp-controller="Tenants" asp-action="Details" asp-route-id="@tenant.Id">@tenant.Name</a></li>
+        <li class="breadcrumb-item"><a asp-action="Index" asp-route-tenantId="@tenant.Id">Templates</a></li>
+        <li class="breadcrumb-item active">New</li>
+    </ol>
+</nav>
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h1 class="h3 mb-0">New template</h1>
+    <button type="button" class="btn btn-sm btn-outline-secondary" id="fill-sample">Fill sample (order confirmation)</button>
+</div>
+
+@if (Model.ApiError is not null)
+{
+    <partial name="_ApiError" model="Model.ApiError" />
+}
+
+@if (Model.Validation is not null)
+{
+    if (Model.Validation.Valid)
+    {
+        <div class="alert alert-success">
+            <div class="fw-semibold">Valid — this template passes Meta's rules. Click "Submit to Meta" to send it for review.</div>
+            @if (Model.PayloadJson is not null)
+            {
+                <details class="mt-2 small">
+                    <summary>Payload that will be sent to Meta</summary>
+                    <pre class="json mb-0">@Model.PayloadJson</pre>
+                </details>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="alert alert-warning">
+            <div class="fw-semibold">Not valid yet:</div>
+            <ul class="mb-0">
+                @foreach (var e in Model.Validation.Errors) { <li>@e</li> }
+            </ul>
+        </div>
+    }
+}
+
+<form method="post" asp-action="Create" asp-route-tenantId="@tenant.Id" id="template-form">
+    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+    <div class="row g-4">
+        <div class="col-lg-7">
+            <div class="card mb-3">
+                <div class="card-header fw-semibold">Basics</div>
+                <div class="card-body row g-3">
+                    <div class="col-12">
+                        <label asp-for="WhatsAppAccountId" class="form-label">WhatsApp account</label>
+                        <select asp-for="WhatsAppAccountId" class="form-select">
+                            @foreach (var a in tenant.WhatsAppAccounts)
+                            {
+                                <option value="@a.Id">@(a.Name ?? "Account") (WABA @a.WabaId)</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label asp-for="Name" class="form-label">Name</label>
+                        <input asp-for="Name" class="form-control mono" placeholder="order_confirmation_1" />
+                        <div class="form-text">Lowercase letters, digits and underscores only.</div>
+                        <span asp-validation-for="Name" class="text-danger small"></span>
+                    </div>
+                    <div class="col-md-3">
+                        <label asp-for="Language" class="form-label">Language</label>
+                        <input asp-for="Language" class="form-control" list="languages" />
+                        <datalist id="languages">
+                            <option value="en_US" /><option value="en" /><option value="en_GB" />
+                            <option value="ur" /><option value="ar" /><option value="hi" />
+                        </datalist>
+                    </div>
+                    <div class="col-md-3">
+                        <label asp-for="Category" class="form-label">Category</label>
+                        <select asp-for="Category" class="form-select">
+                            <option>MARKETING</option>
+                            <option>UTILITY</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card mb-3">
+                <div class="card-header fw-semibold">Header <span class="text-muted fw-normal small">(optional)</span></div>
+                <div class="card-body row g-3">
+                    <div class="col-md-4">
+                        <label asp-for="HeaderFormat" class="form-label">Type</label>
+                        <select asp-for="HeaderFormat" class="form-select" id="header-format">
+                            <option value="NONE">None</option>
+                            <option value="TEXT">Text</option>
+                            <option value="IMAGE">Image</option>
+                            <option value="VIDEO">Video</option>
+                            <option value="DOCUMENT">Document</option>
+                            <option value="LOCATION">Location</option>
+                        </select>
+                    </div>
+                    <div class="col-md-8 header-text">
+                        <label asp-for="HeaderText" class="form-label">Text</label>
+                        <input asp-for="HeaderText" class="form-control" placeholder="Order {{1}} confirmed" maxlength="60" />
+                        <div class="form-text">Max 60 characters, at most one variable {{1}}.</div>
+                    </div>
+                    <div class="col-md-8 offset-md-4 header-text">
+                        <label asp-for="HeaderExample" class="form-label">Sample for {{1}}</label>
+                        <input asp-for="HeaderExample" class="form-control" placeholder="#1042" />
+                    </div>
+                    <div class="col-md-8 header-media">
+                        <label asp-for="HeaderMediaHandle" class="form-label">Media handle</label>
+                        <input asp-for="HeaderMediaHandle" class="form-control mono" placeholder="4::aW1hZ2..." />
+                        <div class="form-text">Handle from Meta's Resumable Upload API (upload isn't built into the backend yet).</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card mb-3">
+                <div class="card-header fw-semibold">Body</div>
+                <div class="card-body row g-3">
+                    <div class="col-12">
+                        <label asp-for="BodyText" class="form-label">Text</label>
+                        <textarea asp-for="BodyText" class="form-control" rows="5" maxlength="1024"
+                                  placeholder="Hi {{1}}, thanks for your order! Your total is {{2}}."></textarea>
+                        <div class="form-text">Use {{1}}, {{2}}, … for variables. *bold*, _italic_, ~strike~ work.</div>
+                        <span asp-validation-for="BodyText" class="text-danger small"></span>
+                    </div>
+                    <div class="col-12">
+                        <label asp-for="BodyExamples" class="form-label">Sample values <span class="text-muted small">(one per line, in order)</span></label>
+                        <textarea asp-for="BodyExamples" class="form-control" rows="3" placeholder="Ali&#10;Rs 2,500"></textarea>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card mb-3">
+                <div class="card-header fw-semibold">Footer <span class="text-muted fw-normal small">(optional)</span></div>
+                <div class="card-body">
+                    <input asp-for="FooterText" class="form-control" placeholder="Reply STOP to opt out" maxlength="60" />
+                </div>
+            </div>
+
+            <div class="card mb-3">
+                <div class="card-header fw-semibold">Buttons <span class="text-muted fw-normal small">(optional, up to @TemplateFormViewModel.MaxButtons here)</span></div>
+                <div class="card-body">
+                    @for (var i = 0; i < Model.Buttons.Count; i++)
+                    {
+                        <div class="row g-2 mb-3 button-row" data-index="@i">
+                            <div class="col-md-3">
+                                <select asp-for="Buttons[i].Type" class="form-select form-select-sm button-type">
+                                    <option value="">— none —</option>
+                                    <option value="QUICK_REPLY">Quick reply</option>
+                                    <option value="URL">URL</option>
+                                    <option value="PHONE_NUMBER">Phone number</option>
+                                    <option value="COPY_CODE">Copy code</option>
+                                </select>
+                            </div>
+                            <div class="col-md-3 btn-field btn-text">
+                                <input asp-for="Buttons[i].Text" class="form-control form-control-sm" placeholder="Button text" maxlength="25" />
+                            </div>
+                            <div class="col-md-6 btn-field btn-url">
+                                <input asp-for="Buttons[i].Url" class="form-control form-control-sm" placeholder="https://example.com/track/{{1}}" />
+                            </div>
+                            <div class="col-md-6 btn-field btn-phone">
+                                <input asp-for="Buttons[i].PhoneNumber" class="form-control form-control-sm" placeholder="+923001234567" />
+                            </div>
+                            <div class="col-md-6 offset-md-3 btn-field btn-example">
+                                <input asp-for="Buttons[i].Example" class="form-control form-control-sm" placeholder="Sample for {{1}} / the code for Copy code" />
+                            </div>
+                        </div>
+                    }
+                </div>
+            </div>
+
+            <div class="d-flex gap-2">
+                <button name="submitAction" value="validate" class="btn btn-outline-primary">Validate only</button>
+                <button name="submitAction" value="create" class="btn btn-primary">Submit to Meta</button>
+                <a class="btn btn-link" asp-action="Index" asp-route-tenantId="@tenant.Id">Cancel</a>
+            </div>
+        </div>
+
+        <div class="col-lg-5">
+            <div class="position-sticky" style="top: 1rem">
+                <div class="fw-semibold mb-2">Preview</div>
+                <div class="wa-preview">
+                    <div class="wa-bubble">
+                        <div class="wa-header" id="pv-header"></div>
+                        <div id="pv-body"></div>
+                        <div class="wa-footer" id="pv-footer"></div>
+                    </div>
+                    <div class="wa-buttons" id="pv-buttons"></div>
+                </div>
+                <div class="form-text">Sample values are filled into the variables.</div>
+            </div>
+        </div>
+    </div>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        (function () {
+            const form = document.getElementById('template-form');
+            const $ = (sel) => form.querySelector(sel);
+            const byName = (n) => form.querySelector(`[name="${n}"]`);
+
+            function fill(text, samples) {
+                return (text || '').replace(/\{\{(\d+)\}\}/g, (m, n) => samples[n - 1] || m);
+            }
+
+            function toggleFields() {
+                const hf = byName('HeaderFormat').value;
+                form.querySelectorAll('.header-text').forEach(el => el.style.display = hf === 'TEXT' ? '' : 'none');
+                form.querySelectorAll('.header-media').forEach(el => el.style.display = ['IMAGE', 'VIDEO', 'DOCUMENT'].includes(hf) ? '' : 'none');
+
+                form.querySelectorAll('.button-row').forEach(row => {
+                    const t = row.querySelector('.button-type').value;
+                    const show = (cls, on) => row.querySelector(cls).style.display = on ? '' : 'none';
+                    show('.btn-text', t !== '' && t !== 'COPY_CODE');
+                    show('.btn-url', t === 'URL');
+                    show('.btn-phone', t === 'PHONE_NUMBER');
+                    show('.btn-example', t === 'URL' || t === 'COPY_CODE');
+                });
+            }
+
+            function preview() {
+                const hf = byName('HeaderFormat').value;
+                const header = hf === 'NONE' ? '' : hf === 'TEXT'
+                    ? fill(byName('HeaderText').value, [byName('HeaderExample').value])
+                    : `[${hf}]`;
+                const samples = byName('BodyExamples').value.split('\n').map(s => s.trim()).filter(Boolean);
+                document.getElementById('pv-header').textContent = header;
+                document.getElementById('pv-body').textContent = fill(byName('BodyText').value, samples) || '(body text)';
+                document.getElementById('pv-footer').textContent = byName('FooterText').value;
+
+                const pvButtons = document.getElementById('pv-buttons');
+                pvButtons.innerHTML = '';
+                form.querySelectorAll('.button-row').forEach(row => {
+                    const t = row.querySelector('.button-type').value;
+                    if (!t) return;
+                    const i = row.dataset.index;
+                    const div = document.createElement('div');
+                    div.textContent = t === 'COPY_CODE' ? 'Copy code' : (byName(`Buttons[${i}].Text`).value || t);
+                    pvButtons.appendChild(div);
+                });
+            }
+
+            document.getElementById('fill-sample').addEventListener('click', () => {
+                const set = (n, v) => { byName(n).value = v; };
+                set('Name', 'order_confirmation_1');
+                set('Language', 'en_US');
+                set('Category', 'UTILITY');
+                set('HeaderFormat', 'TEXT');
+                set('HeaderText', 'Order {{1}} confirmed');
+                set('HeaderExample', '#1042');
+                set('BodyText', 'Hi {{1}}, thanks for your order! Your total is {{2}} and it will arrive by {{3}}.');
+                set('BodyExamples', 'Ali\nRs 2,500\nFriday');
+                set('FooterText', 'Reply STOP to opt out');
+                set('Buttons[0].Type', 'URL');
+                set('Buttons[0].Text', 'Track order');
+                set('Buttons[0].Url', 'https://example.com/track/{{1}}');
+                set('Buttons[0].Example', '1042');
+                set('Buttons[1].Type', 'QUICK_REPLY');
+                set('Buttons[1].Text', 'Talk to us');
+                toggleFields();
+                preview();
+            });
+
+            form.addEventListener('input', preview);
+            form.addEventListener('change', () => { toggleFields(); preview(); });
+            toggleFields();
+            preview();
+        })();
+    </script>
+}

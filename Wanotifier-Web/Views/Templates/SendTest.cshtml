@@ -1,0 +1,96 @@
+@model SendTestViewModel
+@{
+    var t = Model.Template!;
+    ViewData["Title"] = "Send " + t.Name;
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a asp-controller="Tenants" asp-action="Index">Tenants</a></li>
+        <li class="breadcrumb-item"><a asp-controller="Tenants" asp-action="Details" asp-route-id="@Model.TenantId">Tenant</a></li>
+        <li class="breadcrumb-item"><a asp-action="Index" asp-route-tenantId="@Model.TenantId">Templates</a></li>
+        <li class="breadcrumb-item active">Send test</li>
+    </ol>
+</nav>
+
+<h1 class="h3 mb-3">Send test: <span class="mono">@t.Name</span> <span class="badge text-bg-secondary align-middle fs-6">@t.Status</span></h1>
+
+@if (!t.Status.Equals("APPROVED", StringComparison.OrdinalIgnoreCase))
+{
+    <div class="alert alert-warning">Meta only delivers <strong>APPROVED</strong> templates. This one is <strong>@t.Status</strong>, so sending will probably fail. Sync templates to refresh the status.</div>
+}
+
+@if (Model.Result is not null)
+{
+    <div class="alert alert-success">
+        <div class="fw-semibold">Accepted by WhatsApp.</div>
+        <div class="small">Message ID: <span class="mono">@Model.Result.MessageId</span></div>
+        <div class="small">WhatsApp ID: <span class="mono">@Model.Result.WaId</span> · Status: @(Model.Result.MessageStatus ?? "accepted")</div>
+        <div class="small text-muted mt-1">Delivery/read updates arrive via webhooks (check the backend logs).</div>
+    </div>
+}
+
+@if (Model.ApiError is not null)
+{
+    <partial name="_ApiError" model="Model.ApiError" />
+}
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <form method="post" asp-action="SendTest" asp-route-tenantId="@Model.TenantId" asp-route-templateId="@Model.TemplateId" class="card">
+            <div class="card-body row g-3">
+                <div class="col-md-6">
+                    <label asp-for="To" class="form-label">To</label>
+                    <input asp-for="To" class="form-control" placeholder="923001234567" />
+                    <div class="form-text">International format, no + or spaces. In test mode it must be in your allowed recipients list.</div>
+                    <span asp-validation-for="To" class="text-danger small"></span>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="FromPhoneNumberId" class="form-label">From</label>
+                    <select asp-for="FromPhoneNumberId" class="form-select">
+                        <option value="">Default (first registered number)</option>
+                        @foreach (var p in Model.Account?.PhoneNumbers ?? new())
+                        {
+                            <option value="@p.Id">@(p.DisplayPhoneNumber ?? p.PhoneNumberId)</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-12">
+                    <label asp-for="BodyParameters" class="form-label">Body values <span class="text-muted small">(one per line, for {{1}}, {{2}}, …)</span></label>
+                    <textarea asp-for="BodyParameters" class="form-control" rows="3" placeholder="Ali&#10;Rs 2,500&#10;Friday"></textarea>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="HeaderTextParameter" class="form-label">Header text value</label>
+                    <input asp-for="HeaderTextParameter" class="form-control" placeholder="#1042" />
+                    <div class="form-text">Only if the header has {{1}}.</div>
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="UrlButtonParameter" class="form-label">URL button value</label>
+                    <input asp-for="UrlButtonParameter" class="form-control" placeholder="1042" />
+                    <div class="form-text">Only if a URL button ends with {{1}}.</div>
+                </div>
+                <div class="col-12">
+                    <label asp-for="HeaderMediaUrl" class="form-label">Header media URL</label>
+                    <input asp-for="HeaderMediaUrl" class="form-control" placeholder="https://example.com/image.jpg" />
+                    <div class="form-text">Only for image/video/document headers. Must be a public URL.</div>
+                </div>
+            </div>
+            <div class="card-footer">
+                <button class="btn btn-success">Send</button>
+                <a class="btn btn-link" asp-action="Index" asp-route-tenantId="@Model.TenantId">Back to templates</a>
+            </div>
+        </form>
+    </div>
+    <div class="col-lg-5">
+        <div class="fw-semibold mb-2">Template</div>
+        <partial name="_TemplatePreview" model="t.Components" />
+        <details class="mt-3 small">
+            <summary>Components JSON</summary>
+            <pre class="json">@Model.ComponentsJson</pre>
+        </details>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

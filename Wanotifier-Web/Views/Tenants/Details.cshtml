@@ -1,0 +1,95 @@
+@model TenantDto
+@{
+    ViewData["Title"] = Model.Name;
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a asp-action="Index">Tenants</a></li>
+        <li class="breadcrumb-item active">@Model.Name</li>
+    </ol>
+</nav>
+
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+    <div>
+        <h1 class="h3 mb-0">@Model.Name</h1>
+        <div class="mono text-muted">@Model.Id</div>
+    </div>
+    <div class="d-flex gap-2">
+        <a class="btn btn-primary" asp-controller="Templates" asp-action="Index" asp-route-tenantId="@Model.Id">Templates</a>
+        <a class="btn btn-outline-primary" asp-controller="Messages" asp-action="SendText" asp-route-tenantId="@Model.Id">Send text message</a>
+    </div>
+</div>
+
+@if (Model.WhatsAppAccounts.Count == 0)
+{
+    <div class="card">
+        <div class="card-body">
+            <p class="mb-2">This tenant has no WhatsApp account yet.</p>
+            <form asp-action="ConnectDev" method="post">
+                <input type="hidden" name="tenantId" value="@Model.Id" />
+                <button class="btn btn-success">Connect test account to this tenant</button>
+            </form>
+        </div>
+    </div>
+}
+
+@foreach (var a in Model.WhatsAppAccounts)
+{
+    <div class="card mb-3">
+        <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div>
+                <span class="fw-semibold">@(a.Name ?? "WhatsApp Business Account")</span>
+                <span class="badge text-bg-secondary ms-1">@a.Source</span>
+                @if (a.WebhooksSubscribed)
+                {
+                    <span class="badge text-bg-success">webhooks subscribed</span>
+                }
+                else
+                {
+                    <span class="badge text-bg-warning">webhooks not subscribed</span>
+                }
+            </div>
+            <div class="d-flex gap-2">
+                <a class="btn btn-sm btn-outline-primary" asp-controller="Templates" asp-action="Index"
+                   asp-route-tenantId="@Model.Id" asp-route-accountId="@a.Id">Templates</a>
+                <a class="btn btn-sm btn-outline-primary" asp-controller="Templates" asp-action="Create"
+                   asp-route-tenantId="@Model.Id" asp-route-accountId="@a.Id">New template</a>
+            </div>
+        </div>
+        <div class="card-body">
+            <dl class="row small mb-3">
+                <dt class="col-sm-3">Account ID (ours)</dt>
+                <dd class="col-sm-9 mono">@a.Id</dd>
+                <dt class="col-sm-3">WABA ID (Meta)</dt>
+                <dd class="col-sm-9 mono">@a.WabaId</dd>
+                <dt class="col-sm-3">Connected (UTC)</dt>
+                <dd class="col-sm-9">@a.CreatedAtUtc.ToString("yyyy-MM-dd HH:mm")</dd>
+            </dl>
+
+            <table class="table table-sm mb-0">
+                <thead>
+                    <tr>
+                        <th>Number</th>
+                        <th>Verified name</th>
+                        <th>Phone number ID (Meta)</th>
+                        <th>Quality</th>
+                        <th>Registered</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var p in a.PhoneNumbers)
+                    {
+                        <tr>
+                            <td>@p.DisplayPhoneNumber</td>
+                            <td>@p.VerifiedName</td>
+                            <td class="mono">@p.PhoneNumberId</td>
+                            <td>@p.QualityRating</td>
+                            <td>@(p.IsRegistered ? "Yes" : "No")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}

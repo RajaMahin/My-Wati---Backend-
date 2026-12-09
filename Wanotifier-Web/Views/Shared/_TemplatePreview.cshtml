@@ -1,0 +1,51 @@
+@using System.Text.Json
+@model JsonElement
+@* Renders Meta template components ([{type: HEADER|BODY|FOOTER|BUTTONS, ...}]) as a WhatsApp-style bubble. *@
+@{
+    static string? Str(JsonElement e, string name)
+    {
+        foreach (var p in e.EnumerateObject())
+            if (string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase) && p.Value.ValueKind == JsonValueKind.String)
+                return p.Value.GetString();
+        return null;
+    }
+
+    string? header = null, headerFormat = null, body = null, footer = null;
+    var buttons = new List<string>();
+
+    if (Model.ValueKind == JsonValueKind.Array)
+    {
+        foreach (var c in Model.EnumerateArray())
+        {
+            if (c.ValueKind != JsonValueKind.Object) continue;
+            switch (Str(c, "type")?.ToUpperInvariant())
+            {
+                case "HEADER":
+                    headerFormat = Str(c, "format")?.ToUpperInvariant();
+                    header = headerFormat == "TEXT" ? Str(c, "text") : $"[{headerFormat}]";
+                    break;
+                case "BODY": body = Str(c, "text"); break;
+                case "FOOTER": footer = Str(c, "text"); break;
+                case "BUTTONS":
+                    foreach (var p in c.EnumerateObject())
+                        if (string.Equals(p.Name, "buttons", StringComparison.OrdinalIgnoreCase) && p.Value.ValueKind == JsonValueKind.Array)
+                            foreach (var b in p.Value.EnumerateArray())
+                                buttons.Add(Str(b, "text") ?? Str(b, "type") ?? "button");
+                    break;
+            }
+        }
+    }
+}
+<div class="wa-preview">
+    <div class="wa-bubble">
+        @if (header is not null) { <div class="wa-header">@header</div> }
+        <div>@(body ?? "(no body)")</div>
+        @if (footer is not null) { <div class="wa-footer">@footer</div> }
+    </div>
+    @if (buttons.Count > 0)
+    {
+        <div class="wa-buttons">
+            @foreach (var b in buttons) { <div>@b</div> }
+        </div>
+    }
+</div>

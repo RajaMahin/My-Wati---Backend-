@@ -1,0 +1,84 @@
+@model TenantsIndexViewModel
+@{
+    ViewData["Title"] = "Tenants";
+}
+
+<h1 class="h3 mb-3">Tenants</h1>
+
+@if (Model.LoadError is not null)
+{
+    <partial name="_ApiError" model="Model.LoadError" />
+}
+
+<div class="row g-3 mb-4">
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-body">
+                <h2 class="h6">Quick start: connect your test WhatsApp account</h2>
+                <p class="small text-muted mb-2">
+                    Uses the WABA ID, phone number ID and access token in the backend's User Secrets
+                    (<span class="mono">WhatsApp:DevAccount:*</span>). Development only.
+                </p>
+                <form asp-action="ConnectDev" method="post" class="d-flex gap-2">
+                    <input name="tenantName" class="form-control" placeholder="New tenant name" value="My Test Business" />
+                    <button class="btn btn-success text-nowrap">Connect</button>
+                </form>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card h-100">
+            <div class="card-body">
+                <h2 class="h6">Create an empty tenant</h2>
+                <p class="small text-muted mb-2">A tenant with no WhatsApp account yet. You can connect the test account to it afterwards.</p>
+                <form asp-action="Create" method="post" class="d-flex gap-2">
+                    <input name="name" class="form-control" placeholder="Tenant name" required maxlength="200" />
+                    <button class="btn btn-outline-primary text-nowrap">Create</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@if (Model.Tenants.Count == 0 && Model.LoadError is null)
+{
+    <p class="text-muted">No tenants yet. Use one of the forms above.</p>
+}
+else if (Model.Tenants.Count > 0)
+{
+    <div class="card">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Name</th>
+                    <th>WhatsApp accounts</th>
+                    <th>Phone numbers</th>
+                    <th>Created (UTC)</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var t in Model.Tenants)
+                {
+                    <tr>
+                        <td>
+                            <div class="fw-semibold">@t.Name</div>
+                            <div class="mono text-muted">@t.Id</div>
+                        </td>
+                        <td>@t.WhatsAppAccounts.Count</td>
+                        <td>
+                            @foreach (var p in t.WhatsAppAccounts.SelectMany(a => a.PhoneNumbers))
+                            {
+                                <div>@(p.DisplayPhoneNumber ?? p.PhoneNumberId)</div>
+                            }
+                        </td>
+                        <td class="small">@t.CreatedAtUtc.ToString("yyyy-MM-dd HH:mm")</td>
+                        <td class="text-end">
+                            <a class="btn btn-sm btn-primary" asp-action="Details" asp-route-id="@t.Id">Open</a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

@@ -1,0 +1,42 @@
+html { font-size: 14px; }
+@media (min-width: 768px) { html { font-size: 15px; } }
+
+pre.json {
+  background: #1e1e1e;
+  color: #d4d4d4;
+  padding: .75rem;
+  border-radius: .375rem;
+  font-size: .8rem;
+  max-height: 420px;
+  overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.mono { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: .85em; }
+
+.wa-preview {
+  background: #e5ddd5;
+  border-radius: .5rem;
+  padding: 1rem;
+}
+.wa-bubble {
+  background: #fff;
+  border-radius: .5rem;
+  padding: .6rem .75rem;
+  max-width: 340px;
+  box-shadow: 0 1px .5px rgba(0,0,0,.13);
+  white-space: pre-wrap;
+}
+.wa-bubble .wa-header { font-weight: 600; margin-bottom: .25rem; }
+.wa-bubble .wa-footer { color: #8696a0; font-size: .8rem; margin-top: .25rem; }
+.wa-buttons div {
+  background: #fff;
+  border-radius: .5rem;
+  max-width: 340px;
+  margin-top: 2px;
+  text-align: center;
+  color: #00a5f4;
+  padding: .4rem;
+  box-shadow: 0 1px .5px rgba(0,0,0,.13);
+}

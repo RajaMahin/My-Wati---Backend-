@@ -1,0 +1,105 @@
+@model SendTextViewModel
+@{
+    ViewData["Title"] = "Send text message";
+    var tenant = Model.Tenant!;
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a asp-controller="Tenants" asp-action="Index">Tenants</a></li>
+        <li class="breadcrumb-item"><a asp-controller="Tenants" asp-action="Details" asp-route-id="@tenant.Id">@tenant.Name</a></li>
+        <li class="breadcrumb-item active">Send text message</li>
+    </ol>
+</nav>
+
+<h1 class="h3 mb-1">Send text message</h1>
+<p class="text-muted">
+    Free-form text only works within 24 hours of the customer's last message to you.
+    To start a conversation, send an approved template instead.
+</p>
+
+@if (tenant.WhatsAppAccounts.Count == 0)
+{
+    <div class="alert alert-warning">
+        This tenant has no WhatsApp account. <a asp-controller="Tenants" asp-action="Details" asp-route-id="@tenant.Id">Connect one first.</a>
+    </div>
+}
+else
+{
+    @if (Model.Result is not null)
+    {
+        <div class="alert alert-success">
+            <div class="fw-semibold">Accepted by WhatsApp.</div>
+            <div class="small">Message ID: <span class="mono">@Model.Result.MessageId</span></div>
+            <div class="small">WhatsApp ID: <span class="mono">@Model.Result.WaId</span></div>
+        </div>
+    }
+
+    @if (Model.ApiError is not null)
+    {
+        <partial name="_ApiError" model="Model.ApiError" />
+    }
+
+    <form method="post" asp-action="SendText" asp-route-tenantId="@tenant.Id" class="card" style="max-width: 720px">
+        <div class="card-body row g-3">
+            <div class="col-md-6">
+                <label asp-for="WhatsAppAccountId" class="form-label">WhatsApp account</label>
+                <select asp-for="WhatsAppAccountId" class="form-select" id="account">
+                    @foreach (var a in tenant.WhatsAppAccounts)
+                    {
+                        <option value="@a.Id">@(a.Name ?? "Account") (WABA @a.WabaId)</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="FromPhoneNumberId" class="form-label">From</label>
+                <select asp-for="FromPhoneNumberId" class="form-select" id="from">
+                    <option value="">Default (first registered number)</option>
+                    @foreach (var a in tenant.WhatsAppAccounts)
+                    {
+                        foreach (var p in a.PhoneNumbers)
+                        {
+                            <option value="@p.Id" data-account="@a.Id">@(p.DisplayPhoneNumber ?? p.PhoneNumberId)</option>
+                        }
+                    }
+                </select>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="To" class="form-label">To</label>
+                <input asp-for="To" class="form-control" placeholder="923001234567" />
+                <div class="form-text">International format, no + or spaces.</div>
+                <span asp-validation-for="To" class="text-danger small"></span>
+            </div>
+            <div class="col-12">
+                <label asp-for="Text" class="form-label">Message</label>
+                <textarea asp-for="Text" class="form-control" rows="4" maxlength="4096"></textarea>
+                <span asp-validation-for="Text" class="text-danger small"></span>
+            </div>
+        </div>
+        <div class="card-footer">
+            <button class="btn btn-success">Send</button>
+        </div>
+    </form>
+}
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        // Only show "From" numbers that belong to the selected account.
+        (function () {
+            const account = document.getElementById('account');
+            const from = document.getElementById('from');
+            if (!account || !from) return;
+            function filter() {
+                for (const o of from.options) {
+                    if (!o.dataset.account) continue;
+                    const match = o.dataset.account === account.value;
+                    o.hidden = !match;
+                    if (!match && o.selected) from.value = '';
+                }
+            }
+            account.addEventListener('change', filter);
+            filter();
+        })();
+    </script>
+}

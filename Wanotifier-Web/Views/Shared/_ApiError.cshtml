@@ -1,0 +1,27 @@
+@model ApiErrorViewModel
+@* Shows a failed backend call: message, validation errors, Meta's error and the raw response. *@
+<div class="alert alert-danger">
+    <div class="fw-semibold">
+        @if (Model.Status > 0) { <span class="badge text-bg-danger me-1">HTTP @Model.Status</span> }
+        @Model.Error
+    </div>
+    @{ var extraErrors = Model.Errors.Count > 1 ? Model.Errors : Model.Errors.Where(e => Model.Error?.Contains(e) != true).ToList(); }
+    @if (extraErrors.Count > 0)
+    {
+        <ul class="mb-0 mt-2">
+            @foreach (var e in extraErrors) { <li>@e</li> }
+        </ul>
+    }
+    @if (Model.MetaError is not null)
+    {
+        <div class="mt-2 small fw-semibold">Meta's error</div>
+        <pre class="json mb-0">@Model.MetaError</pre>
+    }
+    @if (!string.IsNullOrWhiteSpace(Model.RawBody))
+    {
+        <details class="mt-2 small">
+            <summary>Raw response</summary>
+            <pre class="json mb-0">@Model.RawBody</pre>
+        </details>
+    }
+</div>

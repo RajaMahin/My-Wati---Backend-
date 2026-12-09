@@ -1,0 +1,127 @@
+@model TemplatesIndexViewModel
+@{
+    ViewData["Title"] = "Templates";
+    var tenantId = Model.Tenant.Id;
+    var accounts = Model.Tenant.WhatsAppAccounts;
+    string StatusClass(string s) => s.ToUpperInvariant() switch
+    {
+        "APPROVED" => "text-bg-success",
+        "PENDING" or "IN_APPEAL" => "text-bg-warning",
+        "REJECTED" or "DISABLED" => "text-bg-danger",
+        "PAUSED" => "text-bg-secondary",
+        _ => "text-bg-light border"
+    };
+}
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a asp-controller="Tenants" asp-action="Index">Tenants</a></li>
+        <li class="breadcrumb-item"><a asp-controller="Tenants" asp-action="Details" asp-route-id="@tenantId">@Model.Tenant.Name</a></li>
+        <li class="breadcrumb-item active">Templates</li>
+    </ol>
+</nav>
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <h1 class="h3 mb-0">Templates</h1>
+    @if (accounts.Count > 0)
+    {
+        <a class="btn btn-primary" asp-action="Create" asp-route-tenantId="@tenantId" asp-route-accountId="@Model.AccountId">+ New template</a>
+    }
+</div>
+
+@if (accounts.Count == 0)
+{
+    <div class="alert alert-warning">
+        This tenant has no WhatsApp account. <a asp-controller="Tenants" asp-action="Details" asp-route-id="@tenantId">Connect one first.</a>
+    </div>
+}
+else
+{
+    <div class="card mb-3">
+        <div class="card-body d-flex flex-wrap gap-3 align-items-end">
+            <form method="get" asp-action="Index" asp-route-tenantId="@tenantId" class="d-flex flex-wrap gap-2 align-items-end">
+                <div>
+                    <label class="form-label small mb-1">Account</label>
+                    <select name="accountId" class="form-select form-select-sm">
+                        <option value="">All accounts</option>
+                        @foreach (var a in accounts)
+                        {
+                            <option value="@a.Id" selected="@(a.Id == Model.AccountId)">@(a.Name ?? a.WabaId)</option>
+                        }
+                    </select>
+                </div>
+                <div>
+                    <label class="form-label small mb-1">Status</label>
+                    <select name="status" class="form-select form-select-sm">
+                        <option value="">Any</option>
+                        @foreach (var s in new[] { "APPROVED", "PENDING", "REJECTED", "PAUSED", "DISABLED" })
+                        {
+                            <option value="@s" selected="@(string.Equals(s, Model.Status, StringComparison.OrdinalIgnoreCase))">@s</option>
+                        }
+                    </select>
+                </div>
+                <button class="btn btn-sm btn-outline-secondary">Filter</button>
+            </form>
+
+            <form method="post" asp-action="Sync" asp-route-tenantId="@tenantId" class="d-flex gap-2 align-items-end ms-md-auto">
+                <div>
+                    <label class="form-label small mb-1">Pull templates &amp; statuses from Meta</label>
+                    <select name="accountId" class="form-select form-select-sm">
+                        @foreach (var a in accounts)
+                        {
+                            <option value="@a.Id" selected="@(a.Id == Model.AccountId)">@(a.Name ?? a.WabaId)</option>
+                        }
+                    </select>
+                </div>
+                <button class="btn btn-sm btn-success">Sync from Meta</button>
+            </form>
+        </div>
+    </div>
+}
+
+@if (Model.LoadError is not null)
+{
+    <partial name="_ApiError" model="Model.LoadError" />
+}
+
+@if (Model.Templates.Count == 0 && Model.LoadError is null && accounts.Count > 0)
+{
+    <p class="text-muted">No templates found. Click <strong>Sync from Meta</strong> to pull existing ones, or create a new one.</p>
+}
+
+<div class="row g-3">
+    @foreach (var t in Model.Templates)
+    {
+        <div class="col-lg-6">
+            <div class="card h-100">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <div>
+                        <span class="fw-semibold mono">@t.Name</span>
+                        <span class="text-muted small ms-1">@t.Language · @t.Category</span>
+                    </div>
+                    <span class="badge @StatusClass(t.Status)">@t.Status</span>
+                </div>
+                <div class="card-body">
+                    @if (!string.IsNullOrWhiteSpace(t.RejectedReason) && t.RejectedReason != "NONE")
+                    {
+                        <div class="alert alert-danger py-1 px-2 small">Rejected reason: @t.RejectedReason</div>
+                    }
+                    <partial name="_TemplatePreview" model="t.Components" />
+                    <div class="small text-muted mt-2">
+                        Meta ID: <span class="mono">@(t.MetaTemplateId ?? "—")</span>
+                        @if (!string.IsNullOrWhiteSpace(t.QualityScore)) { <span> · Quality: @t.QualityScore</span> }
+                        · Updated @t.UpdatedAtUtc.ToString("yyyy-MM-dd HH:mm") UTC
+                    </div>
+                </div>
+                <div class="card-footer d-flex gap-2">
+                    <a class="btn btn-sm @(t.Status.Equals("APPROVED", StringComparison.OrdinalIgnoreCase) ? "btn-success" : "btn-outline-secondary")"
+                       asp-action="SendTest" asp-route-tenantId="@tenantId" asp-route-templateId="@t.Id">Send test</a>
+                    <form method="post" asp-action="Delete" asp-route-tenantId="@tenantId" asp-route-templateId="@t.Id"
+                          class="ms-auto" onsubmit="return confirm('Delete template @t.Name on Meta and locally?');">
+                        <button class="btn btn-sm btn-outline-danger">Delete</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    }
+</div>
